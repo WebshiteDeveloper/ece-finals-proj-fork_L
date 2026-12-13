@@ -218,4 +218,49 @@
     forest.before(track);
     track.appendChild(forest);
   }
+
+  // ---------- 5. Reveal parts of the page as the visitor scrolls ----------
+  if (!calm) {
+    const parts = document.querySelectorAll(
+      ".section-heading, .animal-card, .wv-map-heading, .mission-section > div, " +
+      ".simulator-container > div, .action-section > *, .footer-content"
+    );
+    const revealer = new IntersectionObserver(entries => {
+      let order = 0;
+      entries.forEach(entry => {
+        const passed = entry.boundingClientRect.bottom < 0;
+        if (!entry.isIntersecting && !passed) return;
+        revealer.unobserve(entry.target);
+        entry.target.style.opacity = "";
+        if (passed) return;
+        // Parts that appear together follow one another slightly
+        entry.target.animate(
+          [{ opacity: 0, translate: "0 40px" }, { opacity: 1, translate: "0 0" }],
+          { duration: 700, delay: order++ * 120, easing: "ease-out", fill: "backwards" }
+        );
+      });
+    }, { rootMargin: "0px 0px -8% 0px" });
+
+    parts.forEach(part => {
+      part.style.opacity = "0";
+      revealer.observe(part);
+    });
+  }
+
+  // ---------- 6. Back-to-top button ----------
+  const topButton = document.createElement("button");
+  topButton.type = "button";
+  topButton.className = "back-to-top";
+  topButton.textContent = "\u2191";
+  topButton.setAttribute("aria-label", "Back to top");
+  document.body.appendChild(topButton);
+
+  topButton.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: calm ? "instant" : "smooth" });
+  });
+  function toggleTopButton() {
+    topButton.classList.toggle("is-shown", window.scrollY > 600);
+  }
+  window.addEventListener("scroll", toggleTopButton, { passive: true });
+  toggleTopButton();
 })();

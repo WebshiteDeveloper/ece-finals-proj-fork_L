@@ -34,3 +34,31 @@
     background: #777;
 }
 .forest-track input[type="range"] { display: block; margin-left: 0; margin-right: 0; }
+
+/* ===== Homepage fades in ===== */
+@media (prefers-reduced-motion: no-preference) {
+    body { animation: page-in 0.7s ease backwards; }
+}
+@keyframes page-in { from { opacity: 0; } }
+
+/* ===== Back-to-top button ===== */
+.back-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 998;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background: var(--forest);
+    color: #fff;
+    font-size: 1.3rem;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease, background 0.2s ease;
+}
+.back-to-top.is-shown { opacity: 1; visibility: visible; }
+.back-to-top:hover { background: var(--orange); }
