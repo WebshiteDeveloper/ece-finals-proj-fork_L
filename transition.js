@@ -17,7 +17,7 @@
     document.documentElement.style.background = "#172c22";
     document.body.style.background = "#172c22";
     animation = landing.animate(
-      [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.08)" }],
+      [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1)" }],
       { duration: 700, easing: "ease-in", fill: "forwards" }
     );
     animation.onfinish = () => { window.location.href = button.href; };
