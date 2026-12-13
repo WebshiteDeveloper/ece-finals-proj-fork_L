@@ -18,14 +18,7 @@
       observer.disconnect();
     }, { rootMargin: "600px" }).observe(section);
 
-    // Hide the card until the new picture is ready, so text and image appear together
-    let latest = 0;
-    new MutationObserver(() => {
-      const mine = ++latest;
-      card.classList.add("is-loading");
-      const show = () => { if (mine === latest) card.classList.remove("is-loading"); };
-      image.decode().then(show, show);
-    }).observe(image, { attributes: true, attributeFilter: ["src"] });
+    addSlideTransition(section, card, image, prev, next, list.length);
 
     // Swipe left for next, right for previous
     let startX = null, startY = null;
@@ -42,6 +35,105 @@
       stopAuto(section);
       (dx < 0 ? next : prev).click();
     }, { passive: true });
+  }
+
+  // Sliding change: the text panel sweeps over the old picture and the
+  // new picture follows it in, uncovering the new text behind it
+  function addSlideTransition(section, card, image, prev, next, total) {
+    const wrapper = image.parentElement;
+    const content = card.querySelector(".animal-content");
+    const number = () => parseInt(content.querySelector(".animal-number").textContent, 10);
+    let layer = null;
+    let before = null;
+
+    function clear() {
+      if (layer) layer.remove();
+      layer = null;
+    }
+
+    // Copy a part of the card, placed exactly on top of the original
+    function copy(element) {
+      const clone = element.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach(child => child.removeAttribute("id"));
+      Object.assign(clone.style, {
+        left: element.offsetLeft + "px",
+        top: element.offsetTop + "px",
+        width: element.offsetWidth + "px",
+        height: element.offsetHeight + "px"
+      });
+      clone.classList.add("slide-piece");
+      return clone;
+    }
+
+    // Runs before script.js changes the card, so the old entry can be saved
+    section.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      const changes = button && (button === prev || button === next || button.closest(".carousel-dots"));
+      if (!changes || calm) return;
+      clear();
+      before = { number: number(), image: copy(wrapper), text: copy(content) };
+    }, true);
+
+    // Runs right after the card has changed
+    new MutationObserver(() => {
+      if (!before) return;
+      const old = before;
+      before = null;
+      const now = number();
+      if (now === old.number) return;
+
+      // Going back slides the other way
+      const forward = now === old.number % total + 1 ||
+        (old.number !== now % total + 1 && now > old.number);
+      const sideBySide = content.offsetLeft > wrapper.offsetLeft;
+      const distance = (forward ? 1 : -1) * card.clientWidth;
+
+      const incoming = copy(wrapper);
+      incoming.style.transform = "translateX(" + distance + "px)";
+
+      const mine = document.createElement("div");
+      mine.className = "slide-layer";
+      const background = getComputedStyle(card).backgroundColor;
+      mine.append(old.image);
+      // Phones stack picture above text, so only the picture slides there
+      if (sideBySide) mine.append(old.text);
+      mine.append(incoming);
+
+      // Going back, the new text rides in together with its picture
+      let newText = null;
+      if (sideBySide && !forward) {
+        newText = copy(content);
+        newText.style.transform = "translateX(" + distance + "px)";
+        mine.append(newText);
+      }
+      [old.text, newText].forEach(panel => { if (panel) panel.style.background = background; });
+      card.appendChild(mine);
+      layer = mine;
+
+      const play = () => {
+        if (layer !== mine) return;
+        const timing = { duration: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
+        const moveOut = [{ transform: "translateX(0)" }, { transform: "translateX(" + -distance + "px)" }];
+        const moveIn = [{ transform: "translateX(" + distance + "px)" }, { transform: "translateX(0)" }];
+        // Forward: only the white panel moves, sweeping over the old picture.
+        // Back: the whole old entry is pushed out the other way.
+        if (sideBySide) old.text.animate(moveOut, timing);
+        if (!sideBySide || !forward) old.image.animate(moveOut, timing);
+        if (newText) newText.animate(moveIn, timing);
+        incoming.animate(moveIn, timing)
+          .onfinish = () => { if (layer === mine) clear(); };
+
+        // Fade in the new text
+        [...(newText || content).children].forEach(child => {
+          child.animate(
+            [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 500, delay: sideBySide && !newText ? 450 : 200, fill: "backwards" }
+          );
+        });
+      };
+      image.decode().then(play, play);
+    }).observe(image, { attributes: true, attributeFilter: ["src"] });
   }
 
   const stopped = new Set();
