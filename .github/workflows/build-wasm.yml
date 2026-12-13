@@ -1,10 +1,10 @@
-
 name: Build C Population Simulator
 
 on:
   push:
     paths:
       - 'main.c'
+      - '.github/workflows/plants.c'
       - '.github/workflows/build-wasm.yml'
   workflow_dispatch:
 
@@ -36,6 +36,18 @@ jobs:
             -sEXPORTED_RUNTIME_METHODS='["ccall","cwrap"]' \
             -o population_simulator.js
 
+      - name: Compile plant tools to WebAssembly
+        run: |
+          emcc .github/workflows/plants.c \
+            -O2 \
+            --no-entry \
+            -sWASM=1 \
+            -sMODULARIZE=1 \
+            -sEXPORT_NAME=createPlantTools \
+            -sENVIRONMENT=web \
+            -sEXPORTED_FUNCTIONS='["_identify_plant","_calculate_growth"]' \
+            -o plant_tools.js
+
       - name: Upload generated files
         uses: actions/upload-artifact@v4
         with:
@@ -43,6 +55,8 @@ jobs:
           path: |
             population_simulator.js
             population_simulator.wasm
+            plant_tools.js
+            plant_tools.wasm
           if-no-files-found: error
 
   save:
@@ -63,14 +77,15 @@ jobs:
         run: |
           cp build-output/population_simulator.js .
           cp build-output/population_simulator.wasm .
+          cp build-output/plant_tools.js .
+          cp build-output/plant_tools.wasm .
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add population_simulator.js population_simulator.wasm
+          git add population_simulator.js population_simulator.wasm plant_tools.js plant_tools.wasm
 
           if ! git diff --cached --quiet; then
             git commit -m "Build population simulator WebAssembly"
             git push
           fi
-
