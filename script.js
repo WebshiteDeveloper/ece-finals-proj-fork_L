@@ -792,7 +792,7 @@ const plantLookupByCombo = {
   },
   "1:4": {
     name: "Waling-waling",
-    scientific: "Vanda sanderiana",
+    image: "./images/waling-waling.jpg",
     habitat: "Philippine forest trees",
     description: "An iconic Philippine orchid species known for its large, vibrant blossoms.",
     image: "./images/rafflesia.jpg",
