@@ -263,4 +263,93 @@
   }
   window.addEventListener("scroll", toggleTopButton, { passive: true });
   toggleTopButton();
+
+  // ---------- 7. Map side panel: tabs, scrolling list and fade-in ----------
+  const list = document.getElementById("wvAreaSpeciesList");
+  if (list) {
+    let chosen = "wildlife"; // remembered while moving between islands
+
+    function fadeIn(element, delay) {
+      if (calm) return;
+      element.animate(
+        [{ opacity: 0, translate: "0 10px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 400, delay: delay, easing: "ease-out", fill: "backwards" }
+      );
+    }
+
+    // map.js builds one long list; sort it into two tabs
+    function organise() {
+      const groups = {};
+      let key = null;
+      [...list.children].forEach(child => {
+        if (child.classList.contains("wv-list-heading")) {
+          key = child.textContent.includes("PLANT") ? "plants" : "wildlife";
+          groups[key] = [];
+          child.remove();
+        } else if (child.classList.contains("wv-species-item") && key) {
+          groups[key].push(child);
+          child.remove();
+        }
+      });
+
+      // The habitat label goes above the tabs so it does not look like an empty section
+      const tag = list.querySelector(".wv-map-tag");
+      if (tag) list.prepend(tag);
+
+      const keys = Object.keys(groups);
+      if (keys.length) {
+        const tabs = document.createElement("div");
+        tabs.className = "wv-tabs";
+        const box = document.createElement("div");
+        box.className = "wv-scroll";
+
+        const show = which => {
+          [...tabs.children].forEach(tab =>
+            tab.setAttribute("aria-pressed", String(tab.dataset.key === which)));
+          box.replaceChildren(...groups[which]);
+          box.scrollTop = 0;
+          groups[which].forEach((card, i) => fadeIn(card, Math.min(i, 5) * 60));
+        };
+
+        keys.forEach(name => {
+          const tab = document.createElement("button");
+          tab.type = "button";
+          tab.dataset.key = name;
+          tab.textContent =
+            (name === "plants" ? "Native plants" : "Wildlife") + " (" + groups[name].length + ")";
+          tab.addEventListener("click", () => { chosen = name; show(name); });
+          tabs.appendChild(tab);
+        });
+
+        list.append(tabs, box);
+        show(groups[chosen] ? chosen : keys[0]);
+      }
+
+      fadeIn(document.getElementById("wvAreaName"), 0);
+      fadeIn(document.getElementById("wvAreaDescription"), 60);
+      if (tag) fadeIn(tag, 100);
+
+      // Tells the map to redraw in case its height changed
+      window.dispatchEvent(new Event("resize"));
+    }
+
+    const watcher = new MutationObserver(() => {
+      watcher.disconnect();
+      organise();
+      watcher.observe(list, { childList: true });
+    });
+    watcher.observe(list, { childList: true });
+
+    // The "Wildlife" and "Flora" filter buttons also pick the matching tab
+    document.querySelectorAll(".wv-filter-btn").forEach(button => {
+      button.addEventListener("click", () => {
+        const label = button.textContent.trim();
+        const name = label === "Flora" ? "plants" : label === "Wildlife" ? "wildlife" : null;
+        if (!name) return;
+        chosen = name;
+        const tab = list.querySelector('.wv-tabs [data-key="' + name + '"]');
+        if (tab) tab.click();
+      });
+    });
+  }
 })();
