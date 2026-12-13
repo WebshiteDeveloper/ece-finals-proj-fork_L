@@ -1,91 +1,31 @@
-name: Build C Population Simulator
+#include <emscripten.h>
 
-on:
-  push:
-    paths:
-      - 'main.c'
-      - '.github/workflows/plants.c'
-      - '.github/workflows/build-wasm.yml'
-  workflow_dispatch:
+// Returns: 0 = no match, 1 = Narra, 2 = Rafflesia,
+// 3 = Waling-waling, 4 = Begonia, 5 = Cebu Cinnamon
+EMSCRIPTEN_KEEPALIVE
+int identify_plant(int leaf_type, int plant_type) {
+    if (leaf_type == 1 && plant_type == 5) return 1;
+    if (leaf_type == 1 && plant_type == 3) return 2;
+    if (leaf_type == 1 && plant_type == 4) return 3;
+    if (leaf_type == 2 && plant_type == 3) return 4;
+    if (leaf_type == 2 && plant_type == 5) return 5;
+    return 0;
+}
 
-permissions:
-  contents: write
+// Keeps a value between 0 and 100
+static int clamp_percent(int value) {
+    if (value < 0) return 0;
+    if (value > 100) return 100;
+    return value;
+}
 
-jobs:
-  compile:
-    runs-on: ubuntu-latest
+// Growth points after a number of days
+EMSCRIPTEN_KEEPALIVE
+double calculate_growth(int sunlight, int water, int soil_quality, int days) {
+    double sun = clamp_percent(sunlight) / 100.0;
+    double wat = clamp_percent(water) / 100.0;
+    double soil = clamp_percent(soil_quality) / 100.0;
 
-    container:
-      image: emscripten/emsdk:latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Compile C to WebAssembly
-        run: |
-          emcc main.c \
-            -O2 \
-            --no-entry \
-            -sWASM=1 \
-            -sMODULARIZE=1 \
-            -sEXPORT_NAME=createPopulationSimulator \
-            -sENVIRONMENT=web \
-            -sALLOW_MEMORY_GROWTH=1 \
-            -sEXPORTED_FUNCTIONS='["_get_species_count","_get_initial_population","_get_population_at_year"]' \
-            -sEXPORTED_RUNTIME_METHODS='["ccall","cwrap"]' \
-            -o population_simulator.js
-
-      - name: Compile plant tools to WebAssembly
-        run: |
-          emcc .github/workflows/plants.c \
-            -O2 \
-            --no-entry \
-            -sWASM=1 \
-            -sMODULARIZE=1 \
-            -sEXPORT_NAME=createPlantTools \
-            -sENVIRONMENT=web \
-            -sEXPORTED_FUNCTIONS='["_identify_plant","_calculate_growth"]' \
-            -o plant_tools.js
-
-      - name: Upload generated files
-        uses: actions/upload-artifact@v4
-        with:
-          name: population-wasm
-          path: |
-            population_simulator.js
-            population_simulator.wasm
-            plant_tools.js
-            plant_tools.wasm
-          if-no-files-found: error
-
-  save:
-    runs-on: ubuntu-latest
-    needs: compile
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download generated files
-        uses: actions/download-artifact@v4
-        with:
-          name: population-wasm
-          path: build-output
-
-      - name: Commit generated files
-        run: |
-          cp build-output/population_simulator.js .
-          cp build-output/population_simulator.wasm .
-          cp build-output/plant_tools.js .
-          cp build-output/plant_tools.wasm .
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add population_simulator.js population_simulator.wasm plant_tools.js plant_tools.wasm
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Build population simulator WebAssembly"
-            git push
-          fi
+    double factor = sun * 0.35 + wat * 0.35 + soil * 0.30;
+    return factor * days * 1.5;
+}
