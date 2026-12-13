@@ -113,7 +113,7 @@
 
       const play = () => {
         if (layer !== mine) return;
-        const timing = { duration: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
+        const timing = { duration: 1200, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
         const moveOut = [{ transform: "translateX(0)" }, { transform: "translateX(" + -distance + "px)" }];
         const moveIn = [{ transform: "translateX(" + distance + "px)" }, { transform: "translateX(0)" }];
         // Forward: only the white panel moves, sweeping over the old picture.
