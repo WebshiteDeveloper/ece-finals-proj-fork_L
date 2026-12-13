@@ -277,6 +277,28 @@
       );
     }
 
+    // One symbol per species. Anything not listed keeps the default symbol.
+    const emojis = {
+      "Visayan Hornbill": "🐦",
+      "Dulungan (Rufous-headed Hornbill)": "🐦",
+      "Negros Bleeding-heart Dove": "🕊️",
+      "Visayan Spotted Deer": "🦌",
+      "Visayan Warty Pig": "🐗",
+      "Panay Monitor Lizard / Mabitang": "🦎",
+      "Philippine Tarsier": "🐒",
+      "Irrawaddy Dolphin": "🐬",
+      "Hawksbill Sea Turtle": "🐢",
+      "Rafflesia speciosa": "🌺",
+      "Begonia": "🌸",
+      "Banana Bush": "🌼",
+      "Philippine Ground Orchid": "🌸",
+      "Wallis Giant Orchid": "🌸",
+      "Cebu Cinnamon": "🌳",
+      "Narra": "🌳",
+      "Katmon": "🌳",
+      "Gapas-gapas": "🌳"
+    };
+
     // map.js builds one long list; sort it into two tabs
     function organise() {
       const groups = {};
@@ -290,6 +312,11 @@
           groups[key].push(child);
           child.remove();
         }
+      });
+
+      Object.values(groups).flat().forEach(card => {
+        const emoji = emojis[card.querySelector("strong").textContent];
+        if (emoji) card.querySelector(".wv-species-emoji").textContent = emoji;
       });
 
       // The habitat label goes above the tabs so it does not look like an empty section
