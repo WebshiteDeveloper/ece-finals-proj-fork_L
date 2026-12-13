@@ -35,11 +35,21 @@
 }
 .forest-track input[type="range"] { display: block; margin-left: 0; margin-right: 0; }
 
-/* ===== Homepage fades in ===== */
-@media (prefers-reduced-motion: no-preference) {
-    body { animation: page-in 0.7s ease backwards; }
+/* ===== Homepage fades in from deep green ===== */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: #172c22;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
-@keyframes page-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+    body::after { animation: from-green 0.9s ease backwards; }
+}
+@keyframes from-green { from { opacity: 1; visibility: visible; } }
 
 /* ===== Back-to-top button ===== */
 .back-to-top {

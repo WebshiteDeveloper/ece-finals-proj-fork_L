@@ -13,9 +13,9 @@
     event.preventDefault();
     if (animation) return;
 
-    // Same cream colour as the homepage, so the two pages blend
-    document.documentElement.style.background = "#f7f5ed";
-    document.body.style.background = "#f7f5ed";
+    // Deep green behind the fading page; the homepage starts from the same colour
+    document.documentElement.style.background = "#172c22";
+    document.body.style.background = "#172c22";
     animation = landing.animate(
       [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.08)" }],
       { duration: 700, easing: "ease-in", fill: "forwards" }
