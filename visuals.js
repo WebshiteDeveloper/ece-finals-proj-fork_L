@@ -113,7 +113,7 @@
 
       const play = () => {
         if (layer !== mine) return;
-        const timing = { duration: 1200, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
+        const timing = { duration: 850, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
         const moveOut = [{ transform: "translateX(0)" }, { transform: "translateX(" + -distance + "px)" }];
         const moveIn = [{ transform: "translateX(" + distance + "px)" }, { transform: "translateX(0)" }];
         // Forward: only the white panel moves, sweeping over the old picture.
@@ -142,33 +142,37 @@
   setUpSlideshow("wildlife", "animalImage", "prevBtn", "nextBtn", animals);
   setUpSlideshow("plants", "plantImage", "plantPrevBtn", "plantNextBtn", plants);
 
-  // ---------- 2. Auto-advance wildlife until the visitor takes over ----------
-  const wildlife = document.getElementById("wildlife");
-  const nextAnimal = document.getElementById("nextBtn");
-  if (wildlife && nextAnimal && !calm) {
+  // ---------- 2. Auto-advance each slideshow until the visitor takes over ----------
+  function autoAdvance(sectionId, nextId) {
+    const section = document.getElementById(sectionId);
+    const next = document.getElementById(nextId);
+    if (!section || !next || calm) return;
     let onScreen = false;
     let timer = null;
 
     function restart() {
       clearInterval(timer);
-      if (!onScreen || document.hidden || stopped.has("wildlife")) return;
+      if (!onScreen || document.hidden || stopped.has(sectionId)) return;
       timer = setInterval(() => {
-        if (stopped.has("wildlife")) return clearInterval(timer);
-        nextAnimal.click();
+        if (stopped.has(sectionId)) return clearInterval(timer);
+        next.click();
       }, 6000);
     }
 
     // A real click (arrow, dot, "Discover their story") turns auto-advance off
-    wildlife.addEventListener("click", event => {
-      if (event.isTrusted && event.target.closest("button")) stopAuto(wildlife);
+    section.addEventListener("click", event => {
+      if (event.isTrusted && event.target.closest("button")) stopAuto(section);
     }, true);
 
     new IntersectionObserver(entries => {
       onScreen = entries[0].isIntersecting;
       restart();
-    }, { threshold: 0.3 }).observe(wildlife.querySelector(".animal-card"));
+    }, { threshold: 0.3 }).observe(section.querySelector(".animal-card"));
     document.addEventListener("visibilitychange", restart);
   }
+
+  autoAdvance("wildlife", "nextBtn");
+  autoAdvance("plants", "plantNextBtn");
 
   // ---------- 3. Menu underline that follows the current section ----------
   const nav = document.getElementById("navLinks");
